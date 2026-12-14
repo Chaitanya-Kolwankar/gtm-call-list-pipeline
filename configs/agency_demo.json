@@ -1,0 +1,312 @@
+{
+  "_help": "Main demo config for the agency product: an example EU security-compliance software vendor ([Client]). Copy template.json for a new client.",
+  "client": {
+    "name": "agency_demo"
+  },
+  "seller": {
+    "name": "[Client]",
+    "offer": "security compliance automation for European SMBs",
+    "sells": "security compliance (ISO 27001, NIS2, SOC 2...)",
+    "signoff": "[AE name], [Client]",
+    "target_label": "European B2B company"
+  },
+  "console": {
+    "title": "GTM Console",
+    "subtitle": "Call-list pipeline - example client: EU security-compliance software vendor"
+  },
+  "dashboard": {
+    "mode": "pitch"
+  },
+  "story": {
+    "intro": "These are the three problems most outbound teams run into. Each one maps to a view: one account table, a ranked call list with reasons, and research briefs.",
+    "problems": [
+      {
+        "title": "No single source of truth for accounts",
+        "quote": "Account data sits in spreadsheets, CRM exports and inboxes, so every rep works from a different list.",
+        "source": "typical outbound setup"
+      },
+      {
+        "title": "Reps don't know who to call today, or why",
+        "quote": "Lists are long and unranked, so reps pick accounts by gut feel and can't say why now.",
+        "source": "typical outbound setup"
+      },
+      {
+        "title": "Research and first emails are done by hand",
+        "quote": "Every account needs website research and a tailored first email before anyone can reach out.",
+        "source": "typical outbound setup"
+      }
+    ],
+    "spec": "When a list of target companies comes in, the system cleans them into one account table, scores them with a reason, and preps research for the best ones, so reps know who to call today and why.",
+    "next_steps": [
+      {
+        "title": "CRM sync",
+        "text": "Push score, why-now and the brief link into CRM company properties (dedupe on domain)."
+      },
+      {
+        "title": "Live signals",
+        "text": "Hiring signals from careers pages today; add funding and expansion news next."
+      },
+      {
+        "title": "Alerts and routing",
+        "text": "Route each account to the right rep and send the daily list to Slack."
+      },
+      {
+        "title": "Feedback loop",
+        "text": "Log what happens to every account and re-weight the score each week from what booked meetings."
+      }
+    ],
+    "signoff": "Demo data: public companies standing in for a CRM."
+  },
+  "input_csv": "data/demo_accounts.csv",
+  "industries": {
+    "insurtech": {
+      "keywords": [
+        "insurance",
+        "pension",
+        "versicherung",
+        "vorsorge",
+        "broker"
+      ],
+      "points": 3,
+      "regulated": true,
+      "reason": "insurtech: insurers pass DORA / ISO 27001 demands down to their software vendors",
+      "color": "blue"
+    },
+    "fintech": {
+      "keywords": [
+        "banking",
+        "treasury",
+        "cash flow",
+        "cashflow",
+        "payments",
+        "buchhaltung",
+        "rechnungsmanagement",
+        "bookkeeping",
+        "tresorerie",
+        "fintech",
+        "accounts payable"
+      ],
+      "points": 3,
+      "regulated": true,
+      "reason": "fintech: banks and insurers pass DORA / ISO 27001 demands down to their software vendors",
+      "color": "blue"
+    },
+    "health": {
+      "keywords": [
+        "health",
+        "medical",
+        "clinical",
+        "patient",
+        "gesundheit",
+        "healthcare"
+      ],
+      "points": 3,
+      "regulated": true,
+      "reason": "health: handles health data, NIS2 / GDPR scrutiny",
+      "color": "green"
+    },
+    "automotive": {
+      "keywords": [
+        "fleet",
+        "vehicle",
+        "charging",
+        "ev",
+        "mobility",
+        "automotive",
+        "fahrzeug",
+        "e-mobility",
+        "telematics"
+      ],
+      "points": 3,
+      "regulated": true,
+      "reason": "automotive/mobility: automotive customers usually require TISAX",
+      "color": "amber"
+    }
+  },
+  "default_industry": {
+    "name": "saas",
+    "points": 2,
+    "reason": "B2B SaaS selling to bigger customers"
+  },
+  "page_probe": {
+    "label": "trust/security page",
+    "short_label": "trust page",
+    "link_keywords": [
+      "trust",
+      "trust-center",
+      "trustcenter",
+      "security",
+      "sicherheit",
+      "datensicherheit",
+      "data-security",
+      "security-compliance",
+      "security-and-compliance",
+      "compliance",
+      "iso-27001",
+      "iso27001",
+      "soc-2",
+      "soc2",
+      "information-security",
+      "security-trust"
+    ],
+    "subdomains": [
+      "trust",
+      "security"
+    ],
+    "paths": [
+      "/security",
+      "/trust"
+    ],
+    "points_if_missing": 3,
+    "reason_if_missing": "no public trust/security page yet, likely needs a certificate to win bigger deals"
+  },
+  "geo": {
+    "core_countries": [
+      "DE",
+      "AT",
+      "CH"
+    ],
+    "core_label": "DACH",
+    "core_points": 2,
+    "core_reason": "DACH, the client's core market",
+    "other_points": 1,
+    "other_reason": "European market ({country})"
+  },
+  "careers": {
+    "link_keywords": [
+      "career",
+      "jobs",
+      "karriere"
+    ],
+    "fallback_paths": [
+      "/careers",
+      "/jobs"
+    ],
+    "keywords": [
+      "ISO 27001",
+      "information security",
+      "compliance manager",
+      "compliance officer",
+      "security compliance",
+      "GRC",
+      "CISO",
+      "security engineer",
+      "NIS2",
+      "TISAX",
+      "SOC 2"
+    ]
+  },
+  "scoring": {
+    "fetch_error_points": -1,
+    "fetch_error_reason": "homepage blocked; less data",
+    "hiring_signal_points": 5,
+    "hiring_signal_reason": "hiring for security/compliance roles"
+  },
+  "routing": {
+    "mode": "country_map",
+    "country_map": {
+      "DE": "Rep A (DACH)",
+      "AT": "Rep A (DACH)",
+      "CH": "Rep A (DACH)",
+      "*": "Rep B (Rest of Europe)"
+    },
+    "fallback_owner": "Unassigned"
+  },
+  "enrichment": {
+    "providers": [
+      "homepage",
+      "hunter",
+      "apollo"
+    ],
+    "title_keywords": [
+      "security",
+      "ciso",
+      "cto",
+      "it",
+      "compliance",
+      "head",
+      "chief"
+    ]
+  },
+  "brief": {
+    "offer_items": [
+      "ISO 27001",
+      "SOC 2",
+      "NIS2",
+      "TISAX",
+      "DORA",
+      "GDPR",
+      "EU AI Act"
+    ],
+    "offer_items_label": "Likely frameworks",
+    "context": "security compliance automation for European SMBs: ISO 27001, SOC 2, NIS2, TISAX, DORA, GDPR, EU AI Act",
+    "extra_rules": "Say a regulation 'may' affect them unless the facts say it does."
+  },
+  "top_n_briefs": 5,
+  "metrics": {
+    "manual_minutes_per_account": 15
+  },
+  "feedback": {
+    "_help": "Feedback loop and brief checks (all optional; defaults live in gtm_kit/feedback/settings.py). min_sample: contacted accounts a reason needs before it is judged. lift: verdict thresholds (scale at/above, keep at/above, else fix or kill). clamp: range a suggested weight may move (x current). benchmarks: rule-of-thumb health lines. banned_words: hype words a brief must not use. email_max_words: first-email length limit. allowed_terms: extra names the brief check accepts.",
+    "min_sample": 5,
+    "lift": {
+      "scale": 1.3,
+      "keep": 0.8
+    },
+    "clamp": {
+      "min": 0.5,
+      "max": 2.0
+    },
+    "benchmarks": {
+      "reply_rate_revise": 0.03,
+      "reply_rate_pause": 0.01,
+      "meeting_to_opportunity_low": 0.4,
+      "meeting_to_opportunity_high": 0.6
+    },
+    "banned_words": [
+      "revolutionary",
+      "game-changing",
+      "game changer",
+      "cutting-edge",
+      "world-class",
+      "best-in-class",
+      "state-of-the-art",
+      "seamless",
+      "supercharge",
+      "skyrocket",
+      "unlock",
+      "synergy",
+      "guaranteed",
+      "perfect",
+      "ideal",
+      "innovative"
+    ],
+    "email_max_words": 180,
+    "allowed_terms": []
+  },
+  "sinks": {
+    "call_list_csv": {
+      "enabled": true
+    },
+    "clay_csv": {
+      "enabled": true
+    },
+    "sequencer_csv": {
+      "enabled": true
+    },
+    "slack": {
+      "enabled": true,
+      "top_n": 5
+    },
+    "crm_hubspot": {
+      "enabled": true,
+      "max_accounts": 5,
+      "brief_base_url": "",
+      "properties": {
+        "score": "gtm_score",
+        "why_now": "gtm_why_now",
+        "brief_url": "gtm_brief_url"
+      }
+    }
+  }
+}

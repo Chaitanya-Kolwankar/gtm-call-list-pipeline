@@ -1,4 +1,4 @@
-# Demo Pipeline Target Accounts — Research Notes
+# Demo accounts: research notes
 
 ## Summary Criteria Check
 - **Unique companies:** 20 European B2B software companies (14 B2B SaaS, 3 Fintech/Insurtech SaaS, 1 Healthtech SaaS, 2 Automotive/Mobility software).

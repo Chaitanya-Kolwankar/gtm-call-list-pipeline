@@ -1,97 +1,90 @@
-# GTM call-list pipeline (v1)
+# GTM call-list pipeline
 
-One command turns a list of company domains into today's ranked call list for a BDR, with a
-research brief and proposal draft ready for the AE on the top accounts.
+Give it a list of company domains and a client config. It cleans and dedupes them into one account table, checks each
+company's website and careers page, scores every account with a written reason, routes it to a rep, and writes a short
+research brief and first email for the best ones. The output is today's ranked call list plus import files for your
+tools and an offline dashboard. It runs end to end with no API keys.
 
-## The problem (in the hiring team's words)
+This repo is the product and the client configs. The engine is [gtm-kit](https://github.com/Chaitanya-Kolwankar/gtm-kit).
 
-From a GTM Engineer job post at an EU security-compliance company:
+## Who it's for
 
-| Problem | Their words |
-|---|---|
-| No single source of truth for accounts | "Today, everyone runs their own setup for data, outreach and communication. You'll replace that with one central, automated system." |
-| Reps don't know who to call today, or why | "alerts that tell the right rep which account to call today and why" |
-| AEs research and write proposals by hand | "AI tools and agents that take repetitive work off our AEs, from research to proposals to CRM updates" |
+Agencies and outbound teams that run campaigns for several clients and want the same setup each time: one account
+table per client, a ranked list with reasons, and research done before the first call.
 
-## What it does
+## What you get each run
 
-```
-data/accounts_input.csv
-  → ingest.py   normalise + dedupe domains, fetch each homepage, find trust/security page,
-                guess industry + country → SQLite `accounts` table (one row per domain)
-  → score.py    plain rules with a written reason for every point + one LLM "why now" line
-  → brief.py    top 5 only: LLM returns strict JSON (frameworks, reasoning, 3 talking points,
-                proposal draft), validated, retried once, saved as Markdown
-  → run.py      writes out/call_list_<date>.csv (ranked, linked to briefs) + a run summary
-  → report.py   builds out/report_<date>.html: an 8-slide walkthrough of the run (offline, one file)
-```
+Everything lands in `out/<client>/`:
 
-**Scoring rules** (every point is explainable):
+- **Ranked call list** (`call_list_<date>.csv`): score, the reasons behind it, owner, hiring signal, brief status.
+- **Briefs and first email** for the top N accounts, checked against the source text, with a "needs review" flag.
+- **Clay and sequencer CSVs** (`clay_import.csv`, `sequencer_import.csv`). Nothing is sent.
+- **Slack and HubSpot payloads** in `payloads/`. Dry-run by default; they only go out with `--live`.
+- **Dashboard** (`console.html`): one offline file, no network calls.
+- `metrics.json` with coverage, duplicates and hours saved.
 
-| Rule | Points |
-|---|---|
-| B2B SaaS selling to bigger customers | +2 |
-| Regulated buyer pressure instead: fintech / insurtech (DORA), health (NIS2 / GDPR), automotive (TISAX) | +3 |
-| No public trust/security page yet (likely needs a certificate to win bigger deals) | +3 |
-| DACH (the client's core market) / other European country | +2 / +1 |
-| Homepage blocked, so less data | −1 |
-| Hiring for security/compliance roles (column ready, signal not built yet) | +5 |
-
-There is no company-size rule: homepages don't publish headcount, and the pipeline doesn't invent it.
-
-**Production habits:** timeout on every request, one retry with backoff and then log and skip
-(never crash), a pause between fetches, a log line per account, upsert by domain so re-runs never
-duplicate rows, and secrets only in `.env`.
-
-## How to run it
+## Quickstart (zero keys)
 
 ```bash
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env   # add at least one key: GEMINI_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY
-python run.py          # full run: ingest → score → briefs → call list
+python3 -m venv venv
+venv/bin/pip install -r requirements.txt
+venv/bin/python run.py
+xdg-open out/agency_demo/console.html      # or: open ...
 ```
 
-Options: `--top 5` (number of briefs), `--only <domain>` (one account), `--no-llm` (rules only,
-for testing; it overwrites the LLM guesses, so do a normal run before a demo).
+The demo uses 20 public European software companies (plus 3 deliberate duplicates) as pretend accounts for an example
+client called `[Client]`, an EU security-compliance vendor. Notes on the list: [data/README.md](data/README.md).
+Flow diagram: [docs/flow.md](docs/flow.md).
 
-**Swappable model.** Every LLM call goes through `ask()` in `llm.py`; nothing else knows which model
-is used. Switch with one setting:
+`python run.py` is shorthand for `gtm-kit batch --client agency_demo`. Extra options pass through
+(`--limit 5`, `--no-llm`, `--live`). Other commands work too: `python run.py report`, `python run.py serve`.
 
-```bash
-LLM_PROVIDER=groq python run.py        # or gemini (default), or openrouter (free models only)
-```
+## Going live
 
-## Result
+1. `cp .env.example .env` and fill only what you need.
+2. A free LLM key: `GEMINI_API_KEY`, `GROQ_API_KEY` or `OPENROUTER_API_KEY` (free `:free` models only), then set
+   `LLM_PROVIDER` to `gemini`, `groq` or `openrouter`.
+3. `SLACK_WEBHOOK_URL` for the daily alert, `HUBSPOT_TOKEN` for company updates (properties must exist in HubSpot).
+4. Remove `mock` from `enrichment.providers` in the config, then run with `--live`.
 
-On 20 public European B2B software companies (pretend accounts; there is no CRM access):
+How to get each key: gtm-kit's `docs/INTEGRATIONS.md`.
 
-- 23 rows in, 3 deliberate duplicates removed, 20 accounts.
-- Trust page, country and industry: 20/20 correct against a hand-checked list
-  (`data/accounts_notes.md`). Rules alone get country 14/20; the LLM fills the gaps.
-- 1 site blocks bots (filestage.io); it is logged and still scored.
-- A full run takes about 4 minutes on Groq's free tier (3 min 50 s, 0 LLM failures, 5/5 briefs) and about 6 on
-  Gemini's free tier, mostly rate-limit waits.
-- Manual research per account: about {MANUAL_MIN} minutes. Pipeline: all 20 in about 4 minutes.
+## Onboard a new client in 15 minutes
 
-## Known limits
+1. `python run.py new-client acme` creates `configs/acme.json` from the template.
+2. Edit it: seller, the client's problems and spec, industries and points, scoring, routing, careers keywords.
+3. Save the client's domains as `data/acme_accounts.csv` (a `domain` column).
+4. `python run.py --client acme` (dry-run).
+5. Open `out/acme/console.html`, check the ranking and briefs, adjust weights, re-run.
 
-- Free-tier LLMs sometimes return "overloaded" (503). The run retries once, then skips, and a top
-  account keeps its previous brief.
-- Country and industry are guesses from the website; they're checked against a hand-made list
-  but not against a CRM.
+## The weekly feedback loop
 
-## What I'd build in my first 30 days
+1. Log what happened to each account: `python run.py outcome --client acme --domain example.com --stage meeting`
+   (or import a CSV with `outcomes-import`).
+2. `python run.py report --client acme` shows which reasons actually led to replies and meetings.
+3. Review the suggested weights (`configs/acme.suggested.json`, never applied automatically) and copy over what you agree with.
 
-1. **CRM sync:** push `score`, `why_now` and the brief link into HubSpot company properties
-   (private-app token, dedupe on domain).
-2. **Live signals:** security/compliance hiring from careers pages, then funding and expansion news.
-3. **Alerts and routing:** route each account to the right rep and send the daily list to Slack.
-4. **Feedback loop:** log what happens to every account (reply, meeting, won/lost), report which score
-   reasons actually booked meetings, and re-weight the score each week from that.
+`python run.py simulate-outcomes` fills in clearly labelled fake outcomes to show the Feedback view.
 
-## Later
+## Dashboard views
 
-- One batched LLM call for all "why now" lines, and reuse earlier answers on re-runs (faster on free tiers).
-- Fetch sites in parallel.
-- Contacts and buying committees per account.
+Open `out/<client>/console.html`. Keys 1 to 6 switch views; Space plays the run.
+
+| Key | View | What it shows |
+|---|---|---|
+| 1 | Context | the client's problems, the spec, next steps |
+| 2 | Setup | input list with duplicates, scoring rules, enrichment order, outputs, routing |
+| 3 | Run | replay of the real run: dedupe, fetches, hiring checks, scoring, briefs |
+| 4 | Call list | ranked accounts with owner, hiring signal, brief status; filters and sorting |
+| 5 | Briefs | one card per brief with its check result and a Copy email button |
+| 6 | Feedback | funnel, verdict per reason, suggested weights (once outcomes exist) |
+
+## Optional: n8n
+
+gtm-kit ships ready-made n8n workflows (batch trigger, inbound lead webhook) in its `workflows/n8n` folder. Import them
+from there; they are not copied here.
+
+## How this repo relates to gtm-kit
+
+This repo is the product layer: configs, demo data and the `run.py` wrapper. gtm-kit is the engine, pinned in
+`requirements.txt` to a specific commit. Engine bugs and new features go to gtm-kit; bump the pin here when you want them.

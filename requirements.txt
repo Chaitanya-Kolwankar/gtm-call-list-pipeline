@@ -1,4 +1,1 @@
-requests
-beautifulsoup4
-google-genai
-python-dotenv
+gtm-kit @ git+https://github.com/Chaitanya-Kolwankar/gtm-kit@bab25bf
